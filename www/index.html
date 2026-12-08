@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KDP Print Toolkit</title>
+<style>
+/* Mergify Design Standard v1 tokens (kit/web/tokens.css) — tokens only, no hard-coded values in components */
+:root{
+  --bg:#0b1017; --surface:#111927; --surface-1:#16202f; --surface-2:#1b2839; --surface-3:#22334a;
+  --on-surface:#e6eef7; --on-variant:#9db0c5; --outline:#2c3e55;
+  --primary:#2dd4bf; --primary-ink:#062a26; --primary-dim:rgba(45,212,191,.14);
+  --accent-grad:linear-gradient(135deg,#14b8a6,#2dd4bf 55%,#67e8f9);
+  --success:#34d399; --warning:#fbbf24;
+  --danger:#f87171; --danger-dim:rgba(248,113,113,.13); --danger-solid:#d13438; --danger-solid-ink:#ffffff;
+  --scrim:rgba(3,7,12,.62);
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+  --page-pad:var(--sp-4); --tap-min:44px;
+  --r-xs:4px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-2xl:28px; --r-full:999px;
+  --el-1:0 1px 2px rgba(0,0,0,.35),0 1px 6px rgba(0,0,0,.22);
+  --el-2:0 4px 10px rgba(0,0,0,.38),0 2px 4px rgba(0,0,0,.25);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --fs-display:28px; --lh-display:34px; --fs-title:20px; --lh-title:26px;
+  --fs-heading:16px; --lh-heading:22px; --fs-body:15px; --lh-body:21px;
+  --fs-label:13px; --lh-label:18px; --fs-caption:12px; --lh-caption:16px;
+  --dur-1:90ms; --dur-2:160ms; --dur-3:240ms; --dur-4:320ms;
+  --ease-standard:cubic-bezier(0.2,0,0,1); --ease-emph-decelerate:cubic-bezier(0.05,0.7,0.1,1);
+  --ease-spring:cubic-bezier(0.34,1.35,0.44,1);
+  --nav-h:64px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg); color:var(--on-surface); font-family:var(--font); font-size:var(--fs-body); line-height:var(--lh-body);
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));}
+header.appbar{position:sticky; top:0; z-index:20; background:var(--surface); border-bottom:1px solid var(--outline);
+  padding:var(--sp-3) var(--page-pad); display:flex; align-items:center; gap:var(--sp-3)}
+header.appbar .logo{width:34px;height:34px;border-radius:var(--r-sm);background:var(--accent-grad);display:flex;align-items:center;justify-content:center;
+  font-weight:800;color:var(--primary-ink);font-size:17px}
+header.appbar h1{font-size:var(--fs-title); line-height:var(--lh-title); margin:0; font-weight:700}
+header.appbar .sub{font-size:var(--fs-caption); color:var(--on-variant)}
+main{padding:var(--sp-4) var(--page-pad); max-width:640px; margin:0 auto}
+.view{display:none}
+.view.active{display:block; animation:vin var(--dur-3) var(--ease-emph-decelerate)}
+@keyframes vin{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.card{background:var(--surface-1); border:1px solid var(--outline); border-radius:var(--r-lg); padding:var(--sp-4); margin-bottom:var(--sp-4); box-shadow:var(--el-1)}
+.card h2{font-size:var(--fs-heading); line-height:var(--lh-heading); margin:0 0 var(--sp-3)}
+.card h3{font-size:var(--fs-label); line-height:var(--lh-label); margin:var(--sp-4) 0 var(--sp-2); color:var(--on-variant); text-transform:uppercase; letter-spacing:.06em}
+label.flabel{display:block; font-size:var(--fs-label); color:var(--on-variant); margin:var(--sp-3) 0 var(--sp-1)}
+label.flabel:first-of-type{margin-top:0}
+input[type=number],input[type=text],select{width:100%; min-height:var(--tap-min); background:var(--surface-2); color:var(--on-surface);
+  border:1px solid var(--outline); border-radius:var(--r-md); padding:var(--sp-2) var(--sp-3); font-size:var(--fs-body); font-family:var(--font)}
+input:focus,select:focus{outline:2px solid var(--primary); outline-offset:0; border-color:var(--primary)}
+.row{display:flex; gap:var(--sp-3)} .row>*{flex:1}
+.seg{display:flex; background:var(--surface-2); border:1px solid var(--outline); border-radius:var(--r-full); padding:3px; gap:3px}
+.seg button{flex:1; min-height:38px; border:0; border-radius:var(--r-full); background:transparent; color:var(--on-variant);
+  font-size:var(--fs-label); font-weight:600; font-family:var(--font); cursor:pointer; transition:background var(--dur-2) var(--ease-standard),color var(--dur-2) var(--ease-standard)}
+.seg button[aria-pressed=true]{background:var(--primary); color:var(--primary-ink)}
+.result{background:var(--surface-2); border:1px solid var(--outline); border-radius:var(--r-md); padding:var(--sp-3); margin-top:var(--sp-3)}
+.result .big{font-size:var(--fs-display); line-height:var(--lh-display); font-weight:800; color:var(--primary)}
+.kv{display:flex; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-1) 0; font-size:var(--fs-body)}
+.kv span:first-child{color:var(--on-variant)} .kv span:last-child{font-weight:600; text-align:right}
+.note{font-size:var(--fs-caption); line-height:var(--lh-caption); color:var(--on-variant); margin-top:var(--sp-2)}
+.warn{font-size:var(--fs-label); color:var(--warning); margin-top:var(--sp-2)}
+button.btn{min-height:var(--tap-min); border-radius:var(--r-full); border:1px solid var(--outline); background:var(--surface-3);
+  color:var(--on-surface); font-size:var(--fs-body); font-weight:700; font-family:var(--font); padding:var(--sp-2) var(--sp-5); cursor:pointer; width:100%;
+  transition:transform var(--dur-1) var(--ease-standard)}
+button.btn:active{transform:scale(.98)}
+button.btn.primary{background:var(--primary); color:var(--primary-ink); border-color:var(--primary)}
+button.btn.danger{background:var(--danger-dim); color:var(--danger); border-color:var(--danger)}
+button.btn:disabled{opacity:.45}
+.diagram{display:flex; align-items:stretch; gap:2px; margin-top:var(--sp-3); font-size:var(--fs-caption); color:var(--on-variant); text-align:center}
+.diagram .panel{background:var(--surface-3); border:1px dashed var(--outline); border-radius:var(--r-xs); padding:var(--sp-2) 2px; display:flex; align-items:center; justify-content:center; min-height:64px}
+.diagram .spinep{background:var(--primary-dim); border-color:var(--primary); color:var(--primary); font-weight:700}
+nav.tabbar{position:fixed; left:0; right:0; bottom:0; height:calc(var(--nav-h) + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom);
+  background:var(--surface); border-top:1px solid var(--outline); display:flex; z-index:30}
+nav.tabbar button{flex:1; background:none; border:0; color:var(--on-variant); font-family:var(--font); font-size:11px; font-weight:600;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; min-height:var(--nav-h)}
+nav.tabbar button .ic{font-size:20px; line-height:1}
+nav.tabbar button[aria-selected=true]{color:var(--primary)}
+ul.feat{text-align:left; margin:var(--sp-4) auto; max-width:420px; padding-left:var(--sp-5)}
+ul.feat li{margin:var(--sp-2) 0}
+.proj{display:flex; align-items:center; gap:var(--sp-3); background:var(--surface-2); border:1px solid var(--outline);
+  border-radius:var(--r-md); padding:var(--sp-3); margin-top:var(--sp-2)}
+.proj .meta{flex:1} .proj .meta .nm{font-weight:700} .proj .meta .dt{font-size:var(--fs-caption); color:var(--on-variant)}
+.proj button{width:auto; min-height:38px; padding:var(--sp-1) var(--sp-4); font-size:var(--fs-label)}
+.specgrid{display:grid; grid-template-columns:1fr auto; gap:var(--sp-2) var(--sp-3); align-items:center}
+.specgrid input{width:110px; min-height:40px}
+.specgrid .sn{font-size:var(--fs-label); color:var(--on-variant)}
+details{margin-top:var(--sp-2)} summary{cursor:pointer; font-weight:600; min-height:var(--tap-min); display:flex; align-items:center}
+.switchrow{display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-2) 0}
+.switchrow .lab{font-size:var(--fs-body)}
+.switch{position:relative; width:52px; height:30px; flex:none}
+.switch input{opacity:0; width:100%; height:100%; position:absolute; margin:0; cursor:pointer}
+.switch .tr{position:absolute; inset:0; background:var(--surface-3); border:1px solid var(--outline); border-radius:var(--r-full); transition:background var(--dur-2) var(--ease-standard); pointer-events:none}
+.switch .tr:after{content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:var(--r-full); background:var(--on-variant); transition:transform var(--dur-2) var(--ease-spring),background var(--dur-2) var(--ease-standard)}
+.switch input:checked + .tr{background:var(--primary-dim); border-color:var(--primary)}
+.switch input:checked + .tr:after{transform:translateX(22px); background:var(--primary)}
+.backbtn{display:inline-flex; align-items:center; min-height:var(--tap-min); background:none; border:0; color:var(--primary);
+  font-weight:700; font-size:var(--fs-body); font-family:var(--font); cursor:pointer; padding:var(--sp-2) 0}
+.promo-row{display:flex; gap:var(--sp-2); margin-top:var(--sp-3)}
+.promo-row input{flex:1}
+.promo-row button{width:auto; padding:var(--sp-2) var(--sp-5)}
+.promo-status{font-size:var(--fs-label); line-height:var(--lh-label); margin-top:var(--sp-2); min-height:18px}
+.promo-status.err{color:var(--danger)} .promo-status.ok{color:var(--success)}
+.price-line{font-size:24px; font-weight:800; margin-top:var(--sp-2)}
+.price-line small{font-size:var(--fs-label); font-weight:600; color:var(--on-variant)}
+.lock-ic{font-size:22px}
+@media (prefers-reduced-motion: reduce){
+  *,*:before,*:after{animation-duration:.01ms !important; transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="logo">K</div>
+  <div><h1>KDP Print Toolkit</h1><div class="sub">Spine · Cover · Print cost · Royalty</div></div>
+</header>
+<main>
+<!-- ============ COVER ============ -->
+<section class="view active" id="view-cover">
+  <div class="card">
+    <h2>KDP paperback cover</h2>
+    <label class="flabel" for="cov-trim">Trim size</label>
+    <select id="cov-trim"></select>
+    <div id="cov-custom" style="display:none">
+      <div class="row">
+        <div><label class="flabel" for="cov-cw">Width (in)</label><input type="number" id="cov-cw" step="0.01" min="4" max="8.5" value="6"></div>
+        <div><label class="flabel" for="cov-ch">Height (in)</label><input type="number" id="cov-ch" step="0.01" min="6" max="11.69" value="9"></div>
+      </div>
+    </div>
+    <label class="flabel" for="cov-paper">Ink &amp; paper</label>
+    <select id="cov-paper">
+      <option value="white">Black ink · White paper</option>
+      <option value="cream">Black ink · Cream paper</option>
+      <option value="groundwood">Black ink · Groundwood paper</option>
+      <option value="premium">Premium color · White paper</option>
+      <option value="standard">Standard color · White paper</option>
+    </select>
+    <label class="flabel" for="cov-pages">Page count (final, KDP rounds up to even)</label>
+    <input type="number" id="cov-pages" min="24" max="828" step="1" value="300">
+    <div class="result" id="cov-result"></div>
+    <div class="diagram" id="cov-diagram"></div>
+    <p class="note">Cover width = bleed + back cover + spine + front cover + bleed. Cover height = bleed + trim height + bleed. Bleed is 0.125 in on all outside edges. Figures: Amazon KDP help (see More → Sources).</p>
+  </div>
+  <div class="card">
+    <h2>Interior margins (minimums)</h2>
+    <div id="cov-margins"></div>
+    <p class="note">From KDP's Paperback Submission Guidelines, by page count. Outside margins: at least 0.25 in without bleed, 0.375 in with bleed.</p>
+  </div>
+</section>
+
+<!-- ============ MONEY ============ -->
+<section class="view" id="view-money">
+  <div id="money-body">
+    <div class="card" id="money-lock" style="display:none">
+      <h2><span class="lock-ic">🔒</span> Print cost &amp; royalty — Pro</h2>
+      <p class="note" style="font-size:var(--fs-body); line-height:var(--lh-body)">The royalty + print-cost engine — paperback and hardcover, every KDP marketplace, 50%/60% bands, Expanded Distribution and minimum list price — is part of Pro.</p>
+      <div style="height:12px"></div>
+      <button class="btn primary" data-gopro>Unlock Pro — $0.99</button>
+      <p class="note">One payment, yours forever. The spine &amp; cover calculator stays free.</p>
+    </div>
+    <div class="card" id="money-card">
+      <h2>Print cost &amp; royalty</h2>
+      <label class="flabel">Format</label>
+      <div class="seg" id="mon-format">
+        <button data-v="pb" aria-pressed="true">Paperback</button>
+        <button data-v="hc" aria-pressed="false">Hardcover</button>
+      </div>
+      <label class="flabel" for="mon-mkt">Marketplace</label>
+      <select id="mon-mkt"></select>
+      <label class="flabel" for="mon-ink">Ink &amp; paper</label>
+      <select id="mon-ink"></select>
+      <div class="row">
+        <div><label class="flabel" for="mon-tw">Trim width (in)</label><input type="number" id="mon-tw" step="0.01" value="6"></div>
+        <div><label class="flabel" for="mon-th">Trim height (in)</label><input type="number" id="mon-th" step="0.01" value="9"></div>
+      </div>
+      <div class="row">
+        <div><label class="flabel" for="mon-pages">Pages</label><input type="number" id="mon-pages" min="24" max="828" value="300"></div>
+        <div><label class="flabel" for="mon-price">List price</label><input type="number" id="mon-price" step="0.01" min="0" value="14.99"></div>
+      </div>
+      <div class="switchrow" id="mon-ed-row">
+        <span class="lab">Expanded Distribution (40% royalty)</span>
+        <span class="switch"><input type="checkbox" id="mon-ed"><span class="tr"></span></span>
+      </div>
+      <div class="result" id="mon-result"></div>
+      <p class="note">Royalty = (royalty rate × list price) − printing cost. Rate is 60% at or above the marketplace threshold, 50% below it. Minimum list price = printing cost ÷ royalty rate.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INGRAM ============ -->
+<section class="view" id="view-ingram">
+  <div id="ing-body">
+    <div class="card" id="ing-lock" style="display:none">
+      <h2><span class="lock-ic">🔒</span> IngramSpark module — Pro</h2>
+      <p class="note" style="font-size:var(--fs-body); line-height:var(--lh-body)">The IngramSpark module — spine estimate from published paper bulk, cover size, print cost and publisher compensation after wholesale discount and the Global Distribution Fee — is part of Pro.</p>
+      <div style="height:12px"></div>
+      <button class="btn primary" data-gopro>Unlock Pro — $0.99</button>
+      <p class="note">One payment, yours forever. The spine &amp; cover calculator stays free.</p>
+    </div>
+    <div class="card" id="ing-card">
+      <h2>IngramSpark paperback (US pricing)</h2>
+      <label class="flabel" for="ing-paper">Paper</label>
+      <select id="ing-paper"></select>
+      <div class="row">
+        <div><label class="flabel" for="ing-tw">Trim width (in)</label><input type="number" id="ing-tw" step="0.01" value="6"></div>
+        <div><label class="flabel" for="ing-th">Trim height (in)</label><input type="number" id="ing-th" step="0.01" value="9"></div>
+      </div>
+      <div class="row">
+        <div><label class="flabel" for="ing-pages">Pages</label><input type="number" id="ing-pages" min="18" max="1200" value="300"></div>
+        <div><label class="flabel" for="ing-price">List price (USD)</label><input type="number" id="ing-price" step="0.01" value="14.99"></div>
+      </div>
+      <div class="row">
+        <div><label class="flabel" for="ing-disc">Wholesale discount %</label><input type="number" id="ing-disc" step="1" min="0" max="100" value="55"></div>
+        <div><label class="flabel" for="ing-gdf">Global Distribution Fee %</label><input type="number" id="ing-gdf" step="0.001" min="0" max="10" value="1.875"></div>
+      </div>
+      <div class="result" id="ing-result"></div>
+      <p class="note">Spine is a planning estimate from IngramSpark's published paper bulk (pages ÷ PPI). Your exact spine comes from IngramSpark's free Cover Template Generator — build the final cover to the template. Print cost = per-unit cost + (per-page cost × pages), IngramSpark Rate Card effective Feb 1, 2026. Compensation = list price − discount − print cost − distribution fee.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROJECTS ============ -->
+<section class="view" id="view-projects">
+  <div id="proj-body">
+    <div class="card" id="proj-lock" style="display:none">
+      <h2><span class="lock-ic">🔒</span> Saved projects — Pro</h2>
+      <p class="note" style="font-size:var(--fs-body); line-height:var(--lh-body)">Saving projects — every Cover, Money and Ingram input kept on this device, ready to reload — is part of Pro.</p>
+      <div style="height:12px"></div>
+      <button class="btn primary" data-gopro>Unlock Pro — $0.99</button>
+    </div>
+    <div class="card" id="proj-card">
+      <h2>Saved projects</h2>
+      <label class="flabel" for="proj-name">Project name</label>
+      <input type="text" id="proj-name" placeholder="e.g. My novel — 6×9 cream">
+      <div style="height:12px"></div>
+      <button class="btn primary" id="proj-save">Save current inputs as project</button>
+      <div id="proj-list"></div>
+      <p class="note">Projects store every input from the Cover, Money and Ingram tabs on this device only. Nothing leaves your phone.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MORE ============ -->
+<section class="view" id="view-more">
+  <div class="card">
+    <h2 id="pro-state-title">Free version</h2>
+    <p class="note" id="pro-state-sub" style="font-size:var(--fs-body); line-height:var(--lh-body)">The spine &amp; cover calculator is fully free. Pro adds the money engines, custom trim and saved projects.</p>
+    <p class="note" id="gf-note" style="display:none">You bought this app before it went free — Pro is on permanently for you, no purchase needed. Thank you.</p>
+    <div class="price-line">$0.99 <small>· one time · no subscription · no ads</small></div>
+    <div style="height:12px"></div>
+    <button class="btn primary" id="btn-gopro">Unlock Pro — $0.99</button>
+    <div style="height:8px"></div>
+    <div class="row">
+      <button class="btn" id="btn-restore-purchase">Restore purchase</button>
+      <button class="btn" id="btn-pro-screen">What Pro adds</button>
+    </div>
+    <p class="note" id="billing-status"></p>
+  </div>
+  <div class="card">
+    <h2>Free &amp; Pro — what's inside</h2>
+    <h3>Free, forever</h3>
+    <ul class="feat">
+      <li>Spine width + full cover dimensions for every standard KDP trim size</li>
+      <li>Spine-text eligibility, cover layout diagram, interior margins by page count</li>
+      <li>Specs &amp; rates editor — every figure editable, so the tool never rots</li>
+    </ul>
+    <h3>Pro — $0.99, one time</h3>
+    <ul class="feat">
+      <li>Royalty + print-cost engine — paperback &amp; hardcover, all KDP marketplaces</li>
+      <li>IngramSpark module — spine estimate, cover size, print cost, compensation</li>
+      <li>Custom trim sizes on the cover calculator</li>
+      <li>Saved projects / library, stored on your device only</li>
+    </ul>
+    <p class="note">No subscriptions, no ads, no account. It works fully offline and collects no data.</p>
+  </div>
+  <div class="card">
+    <h2>Specs &amp; rates editor</h2>
+    <p class="note">Every published figure the toolkit uses lives here and can be edited when KDP or IngramSpark changes its specs — the tool never has to rot. Edits save on this device.</p>
+    <div id="spec-editor"></div>
+    <div style="height:12px"></div>
+    <button class="btn" id="spec-save">Save spec edits</button>
+    <div style="height:8px"></div>
+    <button class="btn danger" id="spec-reset">Reset to built-in specs (verified Nov 16, 2026)</button>
+  </div>
+  <div class="card">
+    <h2>Sources &amp; about</h2>
+    <div id="sources"></div>
+    <p class="note">KDP Print Toolkit v1.2 · Mergify Studios. Works fully offline; collects no data. Figures come from the publishers' own documentation listed above, verified Nov 16, 2026. Always confirm final numbers in your KDP / IngramSpark dashboard before you publish — specs change, and every figure here is editable.</p>
+  </div>
+</section>
+</main>
+
+<!-- ============ PRO (sub-screen) ============ -->
+<section class="view" id="view-pro" style="padding:var(--sp-4) var(--page-pad); max-width:640px; margin:0 auto">
+  <button class="backbtn" id="btn-pro-backtop">‹ <span id="pro-back-dest">Cover</span></button>
+  <div class="card">
+    <h2>KDP Print Toolkit Pro</h2>
+    <p class="note" style="font-size:var(--fs-body); line-height:var(--lh-body)">The spine &amp; cover calculator is free forever — Pro adds the money side of publishing: what a book costs to print and what it pays you, on KDP and IngramSpark.</p>
+    <div class="price-line">$0.99 <small>· one time · no subscription · no ads</small></div>
+  </div>
+  <div class="card">
+    <h2>What Pro adds</h2>
+    <ul class="feat">
+      <li><b>Royalty + print-cost engine</b> — paperback &amp; hardcover, all KDP marketplaces (US, CA, UK, EU, PL, SE, AU, JP), 50%/60% royalty bands, Expanded Distribution 40%, minimum and maximum list price</li>
+      <li><b>IngramSpark module</b> — spine estimate from published paper bulk (PPI), cover size, print cost, and publisher compensation after wholesale discount and the Global Distribution Fee</li>
+      <li><b>Custom trim sizes</b> — any trim from 4–8.5 in wide × 6–11.69 in high, not just the standard list</li>
+      <li><b>Saved projects</b> — keep every book's Cover, Money and Ingram inputs on this device and reload them in one tap</li>
+    </ul>
+    <h3>What Pro never changes</h3>
+    <ul class="feat">
+      <li>The spine &amp; cover calculator stays fully functional, free, for every standard trim</li>
+      <li>No account, no ads, no tracking — Pro adds calculators, not a server</li>
+      <li>Every figure stays editable in the specs editor, free and Pro alike</li>
+    </ul>
+    <div style="height:12px"></div>
+    <button class="btn primary" id="btn-buy">Unlock Pro — $0.99</button>
+    <div style="height:8px"></div>
+    <button class="btn" id="btn-buy-restore">Restore a past purchase</button>
+    <p class="note" id="pro-billing-status"></p>
+  </div>
+  <button class="btn" id="btn-pro-back">Not now</button>
+</section>
+
+<nav class="tabbar" role="tablist">
+  <button data-view="cover" aria-selected="true"><span class="ic">📐</span>Cover</button>
+  <button data-view="money" aria-selected="false"><span class="ic">💰</span>Money</button>
+  <button data-view="ingram" aria-selected="false"><span class="ic">📚</span>Ingram</button>
+  <button data-view="projects" aria-selected="false"><span class="ic">🗂️</span>Projects</button>
+  <button data-view="more" aria-selected="false"><span class="ic">⋯</span>More</button>
+</nav>
+
+<script>
+"use strict";
+/* ================= SPECS — every figure verified against publisher documentation 2026-11-16.
+   Sources: see SOURCES list at bottom. All values editable in More → Specs & rates editor. */
+const DEFAULT_SPECS = {
+  bleed: 0.125,
+  kdpSpine: { white:0.002252, cream:0.0025, groundwood:0.00235, premium:0.002347, standard:0.002252 },
+  kdpLargeW: 6.12, kdpLargeH: 9,
+  kdpSpineTextMin: 80,
+  ingramSpineTextMin: 48,
+  ingramSmallW: 6.15,
+  /* KDP print cost. Per marketplace: flat band (pages <= flatMax) [reg,large], then fixed + perPage[reg,large].
+     ink keys: bw (black ink white/cream), gw (groundwood), pc (premium color), sc (standard color) */
+  kdpPbCost: {
+    bw: { flatMax:110, mkt:{
+      US:{flat:[2.30,2.84], fixed:1.00, pp:[0.012,0.017]}, CA:{flat:[2.99,3.53], fixed:1.26, pp:[0.016,0.021]},
+      UK:{flat:[1.93,2.15], fixed:0.85, pp:[0.010,0.012]}, EU:{flat:[2.05,2.48], fixed:0.75, pp:[0.012,0.016]},
+      PL:{flat:[9.58,11.61], fixed:3.51, pp:[0.056,0.075]}, SE:{flat:[22.84,27.67], fixed:8.37, pp:[0.134,0.179]},
+      AU:{flat:[4.74,5.28], fixed:2.42, pp:[0.022,0.027], flatMax:108}, JP:{flat:[422,530], fixed:206, pp:[2,3]} } },
+    gw: { flatMax:112, mkt:{
+      US:{flat:[2.23,2.75], fixed:1.00, pp:[0.0114,0.0162]}, CA:{flat:[2.90,3.42], fixed:1.26, pp:[0.0152,0.0200]},
+      UK:{flat:[1.88,2.08], fixed:0.85, pp:[0.0095,0.0114]}, EU:{flat:[1.98,2.39], fixed:0.75, pp:[0.0114,0.0152]},
+      PL:{flat:[9.26,11.21], fixed:3.51, pp:[0.0532,0.0713]}, SE:{flat:[22.12,26.74], fixed:8.37, pp:[0.1273,0.1701]},
+      AU:{flat:[4.62,5.14], fixed:2.42, pp:[0.0209,0.0257]}, JP:{flat:[411.20,513.80], fixed:206, pp:[1.90,2.85]} } },
+    pc: { flatMax:40, mkt:{
+      US:{flat:[3.60,4.20], fixed:1.00, pp:[0.065,0.080]}, CA:{flat:[4.66,5.26], fixed:1.26, pp:[0.085,0.100]},
+      UK:{flat:[2.59,3.24], fixed:0.85, pp:[0.0435,0.0598]}, EU:{flat:[2.85,3.61], fixed:0.75, pp:[0.0525,0.0715]},
+      PL:{flat:[12.86,15.32], fixed:3.51, pp:[0.267,0.337]}, SE:{flat:[30.65,36.51], fixed:8.37, pp:[0.636,0.804]},
+      AU:{flat:[5.82,6.42], fixed:2.42, pp:[0.085,0.100]}, JP:{flat:[475,475], fixed:206, pp:[4,5]} } },
+    sc: { flatMax:0, mkt:{
+      US:{fixed:1.00, pp:[0.0255,0.0402]}, CA:{fixed:1.26, pp:[0.037,0.052]},
+      UK:{fixed:0.85, pp:[0.020,0.027]}, EU:{fixed:0.75, pp:[0.024,0.035]},
+      PL:{fixed:3.51, pp:[0.112,0.164]}, SE:{fixed:8.37, pp:[0.268,0.3691]},
+      JP:{fixed:206, pp:[3.50,4.50]} } }
+  },
+  /* KDP hardcover: marketplaces US/UK/EU/PL/SE only (KDP publishes no CA/AU hardcover cost; JP unsupported) */
+  kdpHcCost: {
+    bw: { flatMax:108, mkt:{
+      US:{flat:[6.80,7.49], fixed:5.65, pp:[0.012,0.017]}, UK:{flat:[5.23,5.45], fixed:4.15, pp:[0.010,0.012]},
+      EU:{flat:[5.95,6.35], fixed:4.65, pp:[0.012,0.016]}, PL:{flat:[27.85,29.87], fixed:20.34, pp:[0.056,0.075]},
+      SE:{flat:[66.38,71.21], fixed:48.49, pp:[0.134,0.179]} } },
+    pc: { flatMax:0, mkt:{
+      US:{fixed:5.65, pp:[0.065,0.080]}, UK:{fixed:4.15, pp:[0.045,0.060]},
+      EU:{fixed:4.65, pp:[0.057,0.072]}, PL:{fixed:21.78, pp:[0.267,0.337]},
+      SE:{fixed:51.91, pp:[0.636,0.804]} } }
+  },
+  /* 60% royalty at or above threshold; 50% below. Expanded Distribution (paperback) = 40%. */
+  kdpThresholdPb: { US:9.99, EU:9.99, UK:7.99, CA:13.99, AU:13.99, JP:1000, PL:40, SE:110 },
+  kdpThresholdHc: { US:9.99, EU:9.99, UK:7.99, PL:40, SE:99 },
+  kdpMaxListPb: { US:250, CA:350, UK:250, EU:250, PL:1200, SE:2500, AU:350, JP:30000 },
+  kdpMaxListHc: { US:250, UK:250, EU:250, PL:1200, SE:2500 },
+  edRate: 0.40,
+  /* IngramSpark paperback, USD. ppi from IngramSpark paper specifications; rates from Rate Card eff. 2026-02-01.
+     unit/pp: [small, large]; large unit null where the rate card lists no large rate (50lb crème). */
+  ingramPapers: {
+    bw_gw:    { label:"B&W · Groundwood 38#", ppi:410, unit:[1.33,1.39], pp:[0.0144,0.0211], min:18, max:900 },
+    bw_creme: { label:"B&W · 50lb Crème", ppi:444, unit:[1.33,null], pp:[0.0146,null], min:18, max:1050 },
+    bw_white: { label:"B&W · 50lb White", ppi:512, unit:[1.33,1.39], pp:[0.0146,0.0212], min:18, max:1200 },
+    bw_w70:   { label:"B&W · 70lb White", ppi:377, unit:[1.35,1.41], pp:[0.0232,0.0361], min:18, max:900 },
+    std50:    { label:"Standard Color · 50lb White", ppi:512, unit:[1.16,1.23], pp:[0.0249,0.0392], min:18, max:1200 },
+    std70:    { label:"Standard Color · 70lb White", ppi:377, unit:[1.35,1.41], pp:[0.0374,0.0593], min:18, max:900 },
+    prem70:   { label:"Premium Color · 70lb White", ppi:377, unit:[1.35,1.41], pp:[0.0721,0.0946], min:18, max:900 },
+    ultra70:  { label:"Ultra-Premium Color · 70lb White", ppi:377, unit:[2.66,2.66], pp:[0.0849,0.1061], min:18, max:900 }
+  }
+};
+const MKT = { US:{n:"Amazon.com (US)", c:"USD", s:"$"}, CA:{n:"Amazon.ca (Canada)", c:"CAD", s:"$"},
+  UK:{n:"Amazon.co.uk (UK)", c:"GBP", s:"£"}, EU:{n:"Amazon EU (de/es/fr/it/nl/ie/be)", c:"EUR", s:"€"},
+  PL:{n:"Amazon.pl (Poland)", c:"PLN", s:"zł"}, SE:{n:"Amazon.se (Sweden)", c:"SEK", s:"kr"},
+  AU:{n:"Amazon.com.au (Australia)", c:"AUD", s:"$"}, JP:{n:"Amazon.co.jp (Japan)", c:"JPY", s:"¥"} };
+const TRIMS = [[5,8],[5.06,7.81],[5.25,8],[5.5,8.5],[6,9],[6.14,9.21],[6.69,9.61],[7,10],[7.44,9.69],[7.5,9.25],[8,10],[8.25,6],[8.25,8.25],[8.5,8.5],[8.5,11]];
+const SOURCES = [
+ ["KDP spine & cover formulas, bleed 0.125 in","Amazon KDP — Create a Paperback Cover (G201953020)"],
+ ["Groundwood spine factor; interior margins by page count","Amazon KDP — Paperback Submission Guidelines (G201857950)"],
+ ["Paperback print-cost tables, all marketplaces; min/max list price","Amazon KDP — Paperback Printing Cost (G201834340)"],
+ ["Hardcover print-cost tables","Amazon KDP — Hardcover Printing Cost (GHT976ZKSKUXBB6H)"],
+ ["Royalty rates 50%/60%, thresholds, Expanded Distribution 40%","Amazon KDP — Paperback Royalty (G201834330) & Hardcover Royalty (G77F3WPD3KQLJTFS)"],
+ ["Trim rules: custom 4–8.5 × 6–11.69 in; large trim > 6.12 in wide or > 9 in high","Amazon KDP — Print Options (G201834180)"],
+ ["IngramSpark print rates (US), compensation = list − discount − print cost, Global Distribution Fee 1.875%","IngramSpark Rate Card, effective Feb 1, 2026"],
+ ["IngramSpark paper bulk (PPI): groundwood 410, crème 444, white 512, 70lb 377; spine text ≥ 48 pages; bleed 0.125 in","IngramSpark Help — Paper Specifications; Available Trim Sizes & Papers; Cover File Creation"]
+];
+
+/* ================= state ================= */
+let SPECS = loadSpecs();
+function loadSpecs(){
+  try{ const raw = localStorage.getItem("kdp_specs_v1"); if(raw){ const p = JSON.parse(raw); if(p && p.kdpSpine) return p; } }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_SPECS));
+}
+const $ = id => document.getElementById(id);
+const fmt = (v,d=3) => { if(!isFinite(v)) return "—"; return v.toFixed(d); };
+const money = (mkt,v) => { const m = MKT[mkt]; const d = (m.c==="JPY")?0:2; return m.s + v.toFixed(d) + " " + m.c; };
+const inmm = v => fmt(v,3) + " in · " + fmt(v*25.4,1) + " mm";
+
+/* ================= navigation ================= */
+let curTab = "cover";
+const VIEW_LABEL = { cover:"Cover", money:"Money", ingram:"Ingram", projects:"Projects", more:"More" };
+const GATED_VIEWS = { money:1, ingram:1 };
+function activateView(name){
+  curTab = name;
+  document.querySelectorAll("nav.tabbar button").forEach(x=>x.setAttribute("aria-selected", x.dataset.view===name ? "true":"false"));
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  $("view-"+name).classList.add("active");
+  window.scrollTo(0,0);
+  syncSub();
+}
+document.querySelectorAll("nav.tabbar button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    const name = b.dataset.view;
+    if(GATED_VIEWS[name] && !isPro()){ openPro(); return; }
+    activateView(name);
+  });
+});
+function gotoView(name){
+  if(GATED_VIEWS[name] && !isPro()){ openPro(); return; }
+  activateView(name);
+}
+
+
+/* ================= PRO / BILLING / PROMO / GRANDFATHERING (v1.2) =================
+   Free: spine + cover for standard trims, margins, specs editor, sources.
+   Pro (pro_unlock, $0.99 one time): Money engine, IngramSpark module,
+   custom trim, saved projects. Fleet pattern (RowOnce v1.1.1): the web
+   core calls BillingBridge.buy() with ZERO arguments and __onBilling
+   parses the native-pushed JSON STRING. */
+const LSPRO = "kdp_pro_v1", LSPROMO = "kdp_promo_v1", LSPGUARD = "kdp_promo_guard_v1";
+const LSGF = "kdp_grandfathered_v1", LSGFCHECK = "kdp_gf_checked_v1";
+/* Flip build released 2026-12-04 (filed this date; review follows). The
+   grandfather cutoff is 2026-12-06T00:00:00Z so every paid-era install —
+   including anyone who bought the paid v1.1 on release day itself, in any
+   US timezone — predates it, while no fresh install of this free build
+   can (it cannot be live before the cutoff). */
+const FLIP_CUTOFF_MS = 1796515200000;
+let promoPro = false, grandfathered = false;
+function purchaseOwned(){ try{ return localStorage.getItem(LSPRO) === "1"; }catch(e){ return false; } }
+function isPro(){ return purchaseOwned() || promoPro || grandfathered; }
+function refreshPro(){
+  promoPro = false; grandfathered = false; /* iOS: promo grant path has no writer */
+  try{ grandfathered = localStorage.getItem(LSGF) === "1"; }catch(e){}
+}
+/* Grandfathering — evaluated once, on this build's first run, before any
+   of this build's own writes can look like legacy data. Two legs, either
+   grants Pro permanently (persisted in LSGF):
+   A) legacy data: the paid v1.1 build's own localStorage keys are already
+      on the device (saved projects or edited specs) — Vialera-style.
+   B) install time: the native shell reports firstInstallTime before the
+      flip cutoff — covers paid users who never saved anything.
+   KNOWN LIMITATION (recorded in BUILD-RECORD): the grant is local. A
+   reinstall after the flip wipes localStorage and resets
+   firstInstallTime, so the local grant is lost; pro_unlock purchases are
+   unaffected (App Store restore re-grants them). */
+function checkGrandfather(){
+  try{ if(localStorage.getItem(LSGFCHECK) === "1") return; }catch(e){}
+  let grant = false;
+  try{
+    const projs = localStorage.getItem("kdp_projects_v1");
+    if((projs && projs !== "[]") || localStorage.getItem("kdp_specs_v1")) grant = true;
+  }catch(e){}
+  try{
+    if(window.AndroidBridge && AndroidBridge.getInstallInfo){
+      const info = JSON.parse(AndroidBridge.getInstallInfo());
+      const fit = +info.firstInstallTime || 0;
+      if(fit > 0 && fit < FLIP_CUTOFF_MS) grant = true;
+    }
+  }catch(e){}
+  try{
+    if(grant) localStorage.setItem(LSGF, "1");
+    localStorage.setItem(LSGFCHECK, "1");
+  }catch(e){}
+  refreshPro();
+}
+/* Promo-code entry removed on iOS (Jim 2026-12-02 ruling: promo entry never ships on iOS). */
+/* ---------- Pro sub-screen + back navigation (BACK-NAV-STANDARD) ---------- */
+let proFrom = "cover";
+function syncSub(){
+  const sub = $("view-pro").classList.contains("active");
+  try{ if(window.AndroidBridge && AndroidBridge.setSubScreen) AndroidBridge.setSubScreen(sub); }catch(e){}
+}
+function openPro(){
+  proFrom = curTab;
+  $("pro-back-dest").textContent = VIEW_LABEL[proFrom] || "Back";
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  $("view-pro").classList.add("active");
+  window.scrollTo(0,0);
+  syncSub();
+}
+function closePro(){ activateView(proFrom); }
+window.PRBack = function(){
+  if($("view-pro").classList.contains("active")){ closePro(); return true; }
+  return false;
+};
+/* ---------- billing glue (fleet contract) ---------- */
+function billingLine(txt){ $("billing-status").textContent = txt; $("pro-billing-status").textContent = txt; }
+let billingSeq = 0;
+function buyPro(){
+  if(isPro()){ billingLine("Pro is already on for this device."); return; }
+  if(window.BillingBridge && BillingBridge.buy){
+    billingLine("Opening App Store checkout…");
+    const seq = billingSeq;
+    setTimeout(()=>{ if(billingSeq===seq && !isPro())
+      billingLine("App Store didn't respond — nothing was charged. Check your connection, or use Restore if you already bought Pro."); }, 7000);
+    BillingBridge.buy();
+  } else {
+    billingLine("App Store billing isn't available in this preview — nothing was charged.");
+  }
+}
+function restorePurchase(){
+  if(window.BillingBridge && BillingBridge.restore){
+    billingLine("Checking App Store for a past purchase…");
+    const seq = billingSeq;
+    setTimeout(()=>{ if(billingSeq===seq && !isPro())
+      billingLine("App Store didn't respond — nothing was changed."); }, 8000);
+    BillingBridge.restore();
+  } else billingLine("App Store billing isn't available in this preview.");
+}
+window.__onBilling = function(b){
+  try{
+    if(!b) return;
+    if(typeof b === "string"){ try{ b = JSON.parse(b); }catch(e){ return; } }
+    billingSeq++;
+    if(b.owned){ try{ localStorage.setItem(LSPRO, "1"); }catch(e){} refreshPro();
+      billingLine("Pro is active on this device."); }
+    else if(b.status === "ready"){ billingLine("App Store is ready" + (b.price ? " — Pro is " + b.price + ", one time." : ".")); }
+    else if(b.status === "unavailable"){ billingLine("App Store billing is unavailable on this device right now."); }
+    else if(b.status === "connecting"){ billingLine("Connecting to App Store…"); }
+    if(b.debug && b.status !== "ready" && !b.owned) billingLine("App Store billing: " + b.status + " (" + b.debug + ")");
+    renderProState();
+  }catch(e){}
+};
+window.__onNativeResume = function(){};
+function renderProState(){
+  const pro = isPro();
+  if(pro && grandfathered && !purchaseOwned() && !promoPro){
+    $("pro-state-title").textContent = "Pro — you bought this app";
+    $("pro-state-sub").textContent = "You paid for this app before it went free, so Pro is on permanently. Thank you.";
+  } else {
+    $("pro-state-title").textContent = pro ? "Pro is on" : "Free version";
+    $("pro-state-sub").textContent = pro
+      ? "The full toolkit is open — money engines, IngramSpark, custom trim, saved projects. Thank you."
+      : "The spine & cover calculator is fully free. Pro adds the money engines, custom trim and saved projects.";
+  }
+  $("gf-note").style.display = (grandfathered && !purchaseOwned()) ? "block" : "none";
+  $("btn-gopro").style.display = pro ? "none" : "block";
+  $("btn-buy").style.display = pro ? "none" : "block";
+  $("money-lock").style.display = pro ? "none" : "block";
+  $("money-card").style.display = pro ? "block" : "none";
+  $("ing-lock").style.display = pro ? "none" : "block";
+  $("ing-card").style.display = pro ? "block" : "none";
+  $("proj-lock").style.display = pro ? "none" : "block";
+  $("proj-card").style.display = pro ? "block" : "none";
+}
+function wirePro(){
+  $("btn-gopro").addEventListener("click", buyPro);
+  $("btn-buy").addEventListener("click", buyPro);
+  $("btn-restore-purchase").addEventListener("click", restorePurchase);
+  $("btn-buy-restore").addEventListener("click", restorePurchase);
+  $("btn-pro-screen").addEventListener("click", openPro);
+  $("btn-pro-back").addEventListener("click", closePro);
+  $("btn-pro-backtop").addEventListener("click", closePro);
+  document.querySelectorAll("[data-gopro]").forEach(b=>b.addEventListener("click", buyPro));
+}
+checkGrandfather();
+refreshPro();
+
+/* ================= COVER ================= */
+function initCover(){
+  const sel = $("cov-trim");
+  TRIMS.forEach((t,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent = t[0]+" × "+t[1]+" in"; sel.appendChild(o); });
+  const oc=document.createElement("option"); oc.value="custom"; oc.textContent="Custom trim…"; sel.appendChild(oc);
+  sel.value = "4"; // 6 x 9
+  let lastTrim = sel.value;
+  sel.addEventListener("change", ()=>{
+    if(sel.value==="custom" && !isPro()){
+      sel.value = lastTrim;
+      $("cov-custom").style.display = "none";
+      calcCover();
+      openPro();
+      return;
+    }
+    lastTrim = sel.value;
+    $("cov-custom").style.display = (sel.value==="custom") ? "block":"none";
+    calcCover();
+  });
+  ["cov-paper","cov-pages","cov-cw","cov-ch"].forEach(id=>{ $(id).addEventListener("input", calcCover); $(id).addEventListener("change", calcCover); });
+  calcCover();
+}
+function coverTrim(){
+  const sel = $("cov-trim");
+  if(sel.value==="custom") return [parseFloat($("cov-cw").value)||0, parseFloat($("cov-ch").value)||0];
+  return TRIMS[parseInt(sel.value,10)];
+}
+function calcCover(){
+  const [tw,th] = coverTrim();
+  const paper = $("cov-paper").value;
+  let pages = parseInt($("cov-pages").value,10);
+  const res = $("cov-result"), dia = $("cov-diagram"), mar = $("cov-margins");
+  if(!(tw>0 && th>0) || !(pages>0)){ res.innerHTML = '<div class="warn">Enter a trim size and page count.</div>'; dia.innerHTML=""; mar.innerHTML=""; return; }
+  const pagesEven = pages + (pages % 2);
+  const factor = SPECS.kdpSpine[paper];
+  const spine = pagesEven * factor;
+  const bleed = SPECS.bleed;
+  const coverW = bleed + tw + spine + tw + bleed;
+  const coverH = bleed + th + bleed;
+  let warn = "";
+  const maxPages = (paper==="standard") ? 600 : 828;
+  if(pages < 24) warn += '<div class="warn">KDP paperbacks need at least 24 pages.</div>';
+  if(pages > maxPages) warn += '<div class="warn">Page count is above KDP\'s published maximum for this ink ('+maxPages+').</div>';
+  if(pages % 2) warn += '<div class="note">Odd page count — KDP rounds up to '+pagesEven+'; spine uses '+pagesEven+' pages.</div>';
+  let spineText;
+  if(pages >= SPECS.kdpSpineTextMin) spineText = "Yes — keep spine text at least 0.0625 in from each fold. Usable spine width: " + fmt(spine - 0.125) + " in.";
+  else if(pages === 79) spineText = "Borderline — KDP's pages differ (79 vs 80 pages); Cover Creator requires 80. Treat as no spine text.";
+  else spineText = "No — KDP prints spine text only on books of about 80+ pages.";
+  res.innerHTML =
+    '<div class="kv"><span>Spine width</span><span>'+inmm(spine)+'</span></div>'+
+    '<div class="big">'+fmt(coverW)+' × '+fmt(coverH)+' in</div>'+
+    '<div class="kv"><span>Full cover size</span><span>'+fmt(coverW*25.4,1)+' × '+fmt(coverH*25.4,1)+' mm</span></div>'+
+    '<div class="kv"><span>Front / back cover</span><span>'+tw+' × '+th+' in each</span></div>'+
+    '<div class="kv"><span>Spine text</span><span style="max-width:60%">'+spineText+'</span></div>'+ warn;
+  const total = coverW; const pct = v => Math.max(4, (v/total)*100);
+  dia.innerHTML =
+    '<div class="panel" style="flex:0 0 '+pct(tw)+'%">Back<br>'+tw+' in</div>'+
+    '<div class="panel spinep" style="flex:0 0 '+pct(spine)+'%">Spine<br>'+fmt(spine)+' in</div>'+
+    '<div class="panel" style="flex:0 0 '+pct(tw)+'%">Front<br>'+tw+' in</div>';
+  const bands = [[150,0.375],[300,0.5],[500,0.625],[700,0.75],[828,0.875]];
+  let gutter = 0.875; for(const [lim,g] of bands){ if(pages<=lim){ gutter=g; break; } }
+  mar.innerHTML =
+    '<div class="kv"><span>Inside (gutter) margin</span><span>at least '+gutter+' in</span></div>'+
+    '<div class="kv"><span>Outside margins, no bleed</span><span>at least 0.25 in</span></div>'+
+    '<div class="kv"><span>Outside margins, with bleed</span><span>at least 0.375 in</span></div>';
+}
+
+/* ================= MONEY ================= */
+let monFormat = "pb";
+function initMoney(){
+  document.querySelectorAll("#mon-format button").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      document.querySelectorAll("#mon-format button").forEach(x=>x.setAttribute("aria-pressed","false"));
+      b.setAttribute("aria-pressed","true"); monFormat = b.dataset.v; fillMoneyOptions(); calcMoney();
+    });
+  });
+  ["mon-mkt","mon-ink","mon-tw","mon-th","mon-pages","mon-price","mon-ed"].forEach(id=>{
+    $(id).addEventListener("input", calcMoney); $(id).addEventListener("change", calcMoney);
+  });
+  fillMoneyOptions(); calcMoney();
+}
+function fillMoneyOptions(){
+  const mktSel = $("mon-mkt"); mktSel.innerHTML = "";
+  const mkts = (monFormat==="pb") ? Object.keys(SPECS.kdpPbCost.bw.mkt) : Object.keys(SPECS.kdpHcCost.bw.mkt);
+  mkts.forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=MKT[k].n; mktSel.appendChild(o); });
+  const inkSel = $("mon-ink"); inkSel.innerHTML = "";
+  const inks = (monFormat==="pb")
+    ? [["bw","Black ink · White / Cream"],["gw","Black ink · Groundwood"],["pc","Premium color"],["sc","Standard color"]]
+    : [["bw","Black ink · White / Cream"],["pc","Premium color"]];
+  inks.forEach(([v,t])=>{ const o=document.createElement("option"); o.value=v; o.textContent=t; inkSel.appendChild(o); });
+  $("mon-ed-row").style.display = (monFormat==="pb") ? "flex":"none";
+}
+function kdpCost(format, ink, mkt, pages, large){
+  const table = (format==="pb" ? SPECS.kdpPbCost[ink] : SPECS.kdpHcCost[ink]);
+  if(!table) return null;
+  const row = table.mkt[mkt]; if(!row) return null;
+  const idx = large?1:0;
+  const flatMax = (row.flatMax !== undefined) ? row.flatMax : table.flatMax;
+  if(flatMax > 0 && pages <= flatMax && row.flat) return row.flat[idx];
+  return row.fixed + pages * row.pp[idx];
+}
+function minListPrice(cost, threshold){
+  /* lowest list price whose royalty covers print cost, honouring the 50/60 band split */
+  const at60 = cost / 0.60;
+  if(at60 >= threshold) return { price: at60, rate: 0.60 };
+  const at50 = cost / 0.50;
+  if(at50 < threshold) return { price: at50, rate: 0.50 };
+  return { price: at60, rate: 0.60 };
+}
+function calcMoney(){
+  const mkt = $("mon-mkt").value, ink = $("mon-ink").value;
+  const tw = parseFloat($("mon-tw").value)||0, th = parseFloat($("mon-th").value)||0;
+  const pages = parseInt($("mon-pages").value,10)||0;
+  const price = parseFloat($("mon-price").value)||0;
+  const res = $("mon-result");
+  const large = (tw > SPECS.kdpLargeW || th > SPECS.kdpLargeH);
+  const cost = kdpCost(monFormat, ink, mkt, pages, large);
+  if(cost === null){ res.innerHTML = '<div class="warn">KDP does not publish a rate for this combination (e.g. standard color has no Amazon.com.au rate).</div>'; return; }
+  let warn = "";
+  if(monFormat==="pb"){
+    if(pages < 24) warn += '<div class="warn">Below KDP\'s 24-page paperback minimum.</div>';
+    const mx = (ink==="sc") ? 600 : 828; if(pages > mx) warn += '<div class="warn">Above the published maximum for this ink ('+mx+' pages).</div>';
+    if(ink==="sc" && pages < 72) warn += '<div class="warn">Standard color starts at 72 pages.</div>';
+  } else {
+    if(pages < 75 || pages > 550) warn += '<div class="warn">KDP hardcovers run 75–550 pages.</div>';
+  }
+  const threshold = (monFormat==="pb" ? SPECS.kdpThresholdPb : SPECS.kdpThresholdHc)[mkt];
+  const ed = (monFormat==="pb" && $("mon-ed").checked);
+  const rate = ed ? SPECS.edRate : (price >= threshold ? 0.60 : 0.50);
+  const royalty = rate * price - cost;
+  const minp = minListPrice(cost, threshold);
+  const maxp = (monFormat==="pb" ? SPECS.kdpMaxListPb : SPECS.kdpMaxListHc)[mkt];
+  res.innerHTML =
+    '<div class="kv"><span>Trim class</span><span>'+(large?"Large":"Regular")+'</span></div>'+
+    '<div class="kv"><span>Printing cost</span><span>'+money(mkt,cost)+'</span></div>'+
+    '<div class="kv"><span>Royalty rate</span><span>'+Math.round(rate*100)+'%'+(ed?" (Expanded Distribution)":"")+'</span></div>'+
+    '<div class="big">'+money(mkt,royalty)+'</div>'+
+    '<div class="kv"><span>Royalty per copy at '+money(mkt,price)+'</span><span></span></div>'+
+    '<div class="kv"><span>Minimum list price</span><span>'+money(mkt,minp.price)+' (at '+Math.round(minp.rate*100)+'% band)</span></div>'+
+    '<div class="kv"><span>Maximum list price</span><span>'+money(mkt,maxp)+'</span></div>'+
+    (royalty < 0 ? '<div class="warn">At this price the royalty is negative — KDP requires at least the minimum list price.</div>' : '') + warn;
+}
+
+/* ================= INGRAM ================= */
+function initIngram(){
+  const sel = $("ing-paper"); sel.innerHTML = "";
+  Object.keys(SPECS.ingramPapers).forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=SPECS.ingramPapers[k].label; sel.appendChild(o); });
+  sel.value = "bw_white";
+  ["ing-paper","ing-tw","ing-th","ing-pages","ing-price","ing-disc","ing-gdf"].forEach(id=>{
+    $(id).addEventListener("input", calcIngram); $(id).addEventListener("change", calcIngram);
+  });
+  calcIngram();
+}
+function calcIngram(){
+  const p = SPECS.ingramPapers[$("ing-paper").value];
+  const tw = parseFloat($("ing-tw").value)||0, th = parseFloat($("ing-th").value)||0;
+  const pages = parseInt($("ing-pages").value,10)||0;
+  const price = parseFloat($("ing-price").value)||0;
+  const disc = (parseFloat($("ing-disc").value)||0)/100;
+  const gdf = (parseFloat($("ing-gdf").value)||0)/100;
+  const res = $("ing-result");
+  const large = tw >= SPECS.ingramSmallW;
+  const idx = large?1:0;
+  const spine = pages / p.ppi;
+  const bleed = SPECS.bleed;
+  const coverW = bleed + tw + spine + tw + bleed, coverH = bleed + th + bleed;
+  let warn = "";
+  if(pages < p.min || pages > p.max) warn += '<div class="warn">This paper runs '+p.min+'–'+p.max+' pages at IngramSpark.</div>';
+  if(p.unit[idx] === null || p.pp[idx] === null){
+    res.innerHTML = '<div class="kv"><span>Spine estimate</span><span>'+inmm(spine)+'</span></div>'+
+      '<div class="kv"><span>Full cover size</span><span>'+fmt(coverW)+' × '+fmt(coverH)+' in</span></div>'+
+      '<div class="warn">IngramSpark\'s 2026 rate card lists no large-trim paperback rate for 50lb crème — check pricing in your IngramSpark account.</div>' + warn;
+    return;
+  }
+  const cost = p.unit[idx] + pages * p.pp[idx];
+  const comp = price * (1 - disc) - cost - price * gdf;
+  res.innerHTML =
+    '<div class="kv"><span>Size class</span><span>'+(large?"Large":"Small")+' (small = under 6.15 in wide)</span></div>'+
+    '<div class="kv"><span>Spine estimate</span><span>'+inmm(spine)+'</span></div>'+
+    '<div class="kv"><span>Full cover size</span><span>'+fmt(coverW)+' × '+fmt(coverH)+' in</span></div>'+
+    '<div class="kv"><span>Spine text</span><span>'+(pages >= SPECS.ingramSpineTextMin ? "Allowed (48+ pages)" : "Not available under 48 pages")+'</span></div>'+
+    '<div class="kv"><span>Print cost</span><span>$'+cost.toFixed(2)+' USD</span></div>'+
+    '<div class="big">$'+comp.toFixed(2)+'</div>'+
+    '<div class="kv"><span>Publisher compensation per copy</span><span>after '+Math.round(disc*100)+'% discount &amp; fee</span></div>' + warn;
+}
+
+/* ================= PROJECTS ================= */
+function collectInputs(){
+  return {
+    cover: { trim: $("cov-trim").value, cw: $("cov-cw").value, ch: $("cov-ch").value, paper: $("cov-paper").value, pages: $("cov-pages").value },
+    money: { format: monFormat, mkt: $("mon-mkt").value, ink: $("mon-ink").value, tw: $("mon-tw").value, th: $("mon-th").value, pages: $("mon-pages").value, price: $("mon-price").value, ed: $("mon-ed").checked },
+    ingram: { paper: $("ing-paper").value, tw: $("ing-tw").value, th: $("ing-th").value, pages: $("ing-pages").value, price: $("ing-price").value, disc: $("ing-disc").value, gdf: $("ing-gdf").value }
+  };
+}
+function applyInputs(s){
+  if(!s) return;
+  if(s.cover){ $("cov-trim").value = s.cover.trim; $("cov-cw").value = s.cover.cw; $("cov-ch").value = s.cover.ch;
+    $("cov-paper").value = s.cover.paper; $("cov-pages").value = s.cover.pages;
+    $("cov-custom").style.display = (s.cover.trim==="custom") ? "block":"none"; calcCover(); }
+  if(s.money){ monFormat = s.money.format;
+    document.querySelectorAll("#mon-format button").forEach(x=>x.setAttribute("aria-pressed", x.dataset.v===monFormat ? "true":"false"));
+    fillMoneyOptions(); $("mon-mkt").value = s.money.mkt; $("mon-ink").value = s.money.ink; $("mon-tw").value = s.money.tw;
+    $("mon-th").value = s.money.th; $("mon-pages").value = s.money.pages; $("mon-price").value = s.money.price; $("mon-ed").checked = !!s.money.ed; calcMoney(); }
+  if(s.ingram){ $("ing-paper").value = s.ingram.paper; $("ing-tw").value = s.ingram.tw; $("ing-th").value = s.ingram.th;
+    $("ing-pages").value = s.ingram.pages; $("ing-price").value = s.ingram.price; $("ing-disc").value = s.ingram.disc; $("ing-gdf").value = s.ingram.gdf; calcIngram(); }
+}
+function loadProjects(){ try{ return JSON.parse(localStorage.getItem("kdp_projects_v1")||"[]"); }catch(e){ return []; } }
+function renderProjects(){
+  const list = $("proj-list"); const projs = loadProjects();
+  if(!projs.length){ list.innerHTML = '<p class="note">No projects saved yet.</p>'; return; }
+  list.innerHTML = "";
+  projs.forEach((p,i)=>{
+    const d = document.createElement("div"); d.className = "proj";
+    d.innerHTML = '<div class="meta"><div class="nm"></div><div class="dt">'+new Date(p.ts).toLocaleString()+'</div></div>';
+    d.querySelector(".nm").textContent = p.name;
+    const lb = document.createElement("button"); lb.className="btn"; lb.textContent="Load";
+    lb.addEventListener("click", ()=>{ applyInputs(p.inputs); gotoView("cover"); });
+    const db = document.createElement("button"); db.className="btn danger"; db.textContent="Delete";
+    db.addEventListener("click", ()=>{ const a=loadProjects(); a.splice(i,1); localStorage.setItem("kdp_projects_v1", JSON.stringify(a)); renderProjects(); });
+    d.appendChild(lb); d.appendChild(db); list.appendChild(d);
+  });
+}
+function initProjects(){
+  $("proj-save").addEventListener("click", ()=>{
+    if(!isPro()){ openPro(); return; }
+    const name = $("proj-name").value.trim() || "Untitled project";
+    const a = loadProjects(); a.unshift({ name, ts: Date.now(), inputs: collectInputs() });
+    localStorage.setItem("kdp_projects_v1", JSON.stringify(a));
+    $("proj-name").value = ""; renderProjects();
+  });
+  renderProjects();
+}
+
+
+/* ================= SPECS EDITOR ================= */
+const SPEC_FIELDS = [
+ ["KDP spine — white (in/page)", s=>s.kdpSpine.white, (s,v)=>s.kdpSpine.white=v],
+ ["KDP spine — cream (in/page)", s=>s.kdpSpine.cream, (s,v)=>s.kdpSpine.cream=v],
+ ["KDP spine — groundwood (in/page)", s=>s.kdpSpine.groundwood, (s,v)=>s.kdpSpine.groundwood=v],
+ ["KDP spine — premium color (in/page)", s=>s.kdpSpine.premium, (s,v)=>s.kdpSpine.premium=v],
+ ["KDP spine — standard color (in/page)", s=>s.kdpSpine.standard, (s,v)=>s.kdpSpine.standard=v],
+ ["Bleed (in)", s=>s.bleed, (s,v)=>s.bleed=v],
+ ["KDP large trim: width over (in)", s=>s.kdpLargeW, (s,v)=>s.kdpLargeW=v],
+ ["KDP large trim: height over (in)", s=>s.kdpLargeH, (s,v)=>s.kdpLargeH=v],
+ ["US paperback B&W — flat ≤110 pp (reg)", s=>s.kdpPbCost.bw.mkt.US.flat[0], (s,v)=>s.kdpPbCost.bw.mkt.US.flat[0]=v],
+ ["US paperback B&W — fixed cost", s=>s.kdpPbCost.bw.mkt.US.fixed, (s,v)=>s.kdpPbCost.bw.mkt.US.fixed=v],
+ ["US paperback B&W — per page (reg)", s=>s.kdpPbCost.bw.mkt.US.pp[0], (s,v)=>s.kdpPbCost.bw.mkt.US.pp[0]=v],
+ ["US paperback B&W — per page (large)", s=>s.kdpPbCost.bw.mkt.US.pp[1], (s,v)=>s.kdpPbCost.bw.mkt.US.pp[1]=v],
+ ["US royalty threshold (60% at/above)", s=>s.kdpThresholdPb.US, (s,v)=>s.kdpThresholdPb.US=v],
+ ["IngramSpark Global Distribution Fee is edited on the Ingram tab (%)", null, null],
+ ["Ingram 50lb white — PPI", s=>s.ingramPapers.bw_white.ppi, (s,v)=>s.ingramPapers.bw_white.ppi=v],
+ ["Ingram 50lb white — per page, small (USD)", s=>s.ingramPapers.bw_white.pp[0], (s,v)=>s.ingramPapers.bw_white.pp[0]=v],
+ ["Ingram 50lb white — per unit, small (USD)", s=>s.ingramPapers.bw_white.unit[0], (s,v)=>s.ingramPapers.bw_white.unit[0]=v]
+];
+function initSpecs(){
+  const wrap = $("spec-editor"); wrap.innerHTML = "";
+  const grid = document.createElement("div"); grid.className = "specgrid";
+  SPEC_FIELDS.forEach(([label,get,set],i)=>{
+    const n = document.createElement("div"); n.className="sn"; n.textContent = label; grid.appendChild(n);
+    if(get){ const inp = document.createElement("input"); inp.type="number"; inp.step="any"; inp.value = get(SPECS); inp.dataset.specidx = i; grid.appendChild(inp); }
+    else { const sp=document.createElement("div"); grid.appendChild(sp); }
+  });
+  wrap.appendChild(grid);
+  const det = document.createElement("details");
+  det.innerHTML = "<summary>Full spec data (JSON)</summary>";
+  const ta = document.createElement("textarea"); ta.id="spec-json"; ta.rows=10; ta.style.width="100%";
+  ta.value = JSON.stringify(SPECS, null, 1);
+  ta.dataset.rendered = ta.value; /* snapshot: JSON counts as edited only if it differs from this at save time */
+  det.appendChild(ta); wrap.appendChild(det);
+}
+function wireSpecButtons(){
+  if(wireSpecButtons._done) return; wireSpecButtons._done = true;
+  $("spec-save").addEventListener("click", ()=>{
+    const ta2 = $("spec-json");
+    if(ta2 && ta2.value !== ta2.dataset.rendered){
+      /* user edited the JSON directly — it wins, fields re-render from it */
+      try{ const parsed = JSON.parse(ta2.value); if(parsed && parsed.kdpSpine) SPECS = parsed; }catch(e){}
+    } else {
+      document.querySelectorAll("input[data-specidx]").forEach(inp=>{
+        const [,get,set] = SPEC_FIELDS[parseInt(inp.dataset.specidx,10)];
+        const v = parseFloat(inp.value); if(isFinite(v)) set(SPECS, v);
+      });
+    }
+    localStorage.setItem("kdp_specs_v1", JSON.stringify(SPECS));
+    initSpecs(); /* re-render both views from the saved SPECS so they can never drift apart */
+    calcCover(); calcMoney(); calcIngram();
+    $("spec-save").textContent = "Saved ✓"; setTimeout(()=>$("spec-save").textContent="Save spec edits", 1500);
+  });
+  $("spec-reset").addEventListener("click", ()=>{
+    SPECS = JSON.parse(JSON.stringify(DEFAULT_SPECS));
+    localStorage.setItem("kdp_specs_v1", JSON.stringify(SPECS));
+    initSpecs(); calcCover(); calcMoney(); calcIngram();
+  });
+}
+
+/* ================= init ================= */
+$("sources").innerHTML = SOURCES.map(s=>'<div class="kv"><span style="max-width:55%">'+s[0]+'</span><span style="max-width:45%">'+s[1]+'</span></div>').join("");
+initCover(); initMoney(); initIngram(); initProjects(); initSpecs(); wireSpecButtons(); wirePro(); renderProState();
+if(window.BillingBridge && BillingBridge.refresh){ try{ BillingBridge.refresh(); }catch(e){} }
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "appId": "com.mergifystudios.kdpprinttoolkit",
+  "appName": "KDP Print Toolkit",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
