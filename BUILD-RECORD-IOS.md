@@ -9,3 +9,5 @@ Stage: BUILDING (advanced from NOT STARTED on 2026-12-08, ios-port-push-daily).
 - Bundle ID registered via ASC API: com.mergifystudios.kdpprinttoolkit (internal ID AW5QKB879G). Profile "KDP Print Toolkit App Store" UUID cea2431b-9e66-457f-a7a2-211965b4d6d2 (profile ID 2A4CJTA4C9, ACTIVE, expires 2027-12-02) saved to the apple goal hidden_files as KDPPrintToolkit-App-Store.mobileprovision (0600). Signing: fleet Apple Distribution cert H6W82FWTPQ.
 - GitHub repo merg357/kdp-print-toolkit-ios created (private) + pushed; 7 CI secrets set (same set as capno-trainer-ios); compile-proof SUCCESS — run 48072285784.
 - Pricing: FREE + $0.99 pro_unlock IAP (Play parity, Dec-4 flip executed in Play Console). Listing pack prepared at appstore/listing.md (Play title parity "KDP Spine Calculator: Royalty", App Privacy = Data Not Collected). Next: ASC app record → IAP product → signed build → TestFlight → screenshots → submit.
+
+- ASC app record CREATED 2026-12-09: **6845267900** (KDP Print Toolkit, bundle com.mergifystudios.kdpprinttoolkit) — via scripted ASC web session (tunnel route, asc_create_app_tun2.py); verified by ASC API GET /v1/apps.
